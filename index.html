@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1f2933">
+<title>Ndebele Quarry</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #eef0f2; --panel: #ffffff; --text: #1f2933; --muted: #6b7680; --line: #d5dae0;
+    --accent: #f4b400; --accent-text: #1f2933; --ok: #1e8e3e; --bad: #c5221f; --warn: #b06000;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111417; --panel: #1c2126; --text: #e8eaed; --muted: #9aa3ab; --line: #333a41; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 12px 40px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 6px; }
+  .titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  .pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
+  .pill.on { color: var(--ok); border-color: var(--ok); }
+  .pill.off { color: var(--bad); border-color: var(--bad); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  .tab { padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 700; font-size: 16px; }
+  .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .who { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+  .who b { display: block; font-size: 17px; }
+  .who button { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 14px; padding: 0; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 8px; font-size: 13px; color: var(--muted); }
+  .stat b { display: block; font-size: 18px; color: var(--text); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .opt { min-height: 64px; padding: 8px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text); font-size: 16px; font-weight: 700; text-align: center; }
+  .opt small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .opt.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .opt.sel small { color: var(--accent-text); }
+  .opt.small { min-height: 48px; font-size: 15px; }
+  input[type=text], input[type=number], input[type=tel] { width: 100%; padding: 12px; font-size: 17px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text); }
+  input:focus { outline: none; border-color: var(--accent); }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .big { width: 100%; margin-top: 14px; padding: 18px; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-text); }
+  .big:disabled { background: var(--line); color: var(--muted); }
+  .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .warnbox { background: #fff4e5; color: #6b3d00; border: 1px solid #f0c27a; border-radius: 10px; padding: 10px; font-size: 14px; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  tr.void td { color: var(--bad); text-decoration: line-through; }
+  tr.void td:last-child { text-decoration: none; }
+  .st { font-size: 12px; white-space: nowrap; }
+  .st.p { color: var(--warn); } .st.s { color: var(--ok); }
+  .vbtn { border: 1px solid var(--bad); color: var(--bad); background: none; border-radius: 8px; padding: 6px 8px; font-weight: 700; font-size: 12px; }
+  details summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+  .undo { position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 536px; margin: 0 auto; background: var(--text); color: var(--bg); border-radius: 12px; padding: 12px 14px; display: none; align-items: center; justify-content: space-between; gap: 10px; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .undo.show { display: flex; }
+  .undo button { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 10px; padding: 12px 14px; font-weight: 800; font-size: 16px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+  .modal.show { display: flex; }
+  .modal .box { background: var(--panel); border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; }
+  .modal h3 { margin: 0 0 8px; }
+  .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .btn2 { padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 700; font-size: 16px; }
+  .btn2.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .foot { font-size: 12px; color: var(--muted); margin-top: 18px; text-align: center; }
+  .foot button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="titlebar">
+      <h1>NDEBELE MINING · QUARRY</h1>
+      <span id="net" class="pill">…</span>
+    </div>
+    <div class="tabs">
+      <button class="tab" data-tab="prod">PRODUCTION</button>
+      <button class="tab" data-tab="disp">DISPATCH</button>
+    </div>
+  </header>
+
+  <!-- ================= PRODUCTION ================= -->
+  <section id="tab-prod" class="hidden">
+    <div class="card">
+      <div class="who">
+        <div>Operator<b id="pOperator">-</b></div>
+        <div>Excavator<b id="pExcavator">-</b></div>
+        <div style="align-self:end"><button id="goSettings">change</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat">This phone today<b id="sPhone">0 loads · 0 t</b></div>
+        <div class="stat">Quarry today (all)<b id="sAll">-</b></div>
+      </div>
+      <div id="needSetup" class="warnbox hidden">Choose your name and excavator under Settings at the bottom before recording loads.</div>
+    </div>
+
+    <div class="card">
+      <h2>Truck loaded</h2>
+      <div id="truckGrid" class="grid"></div>
+      <div id="otherTruck" class="hidden">
+        <label class="f">Truck name / registration</label>
+        <input type="text" id="otName" autocomplete="off">
+        <div class="row2">
+          <div><label class="f">Est. tonnes</label><input type="number" inputmode="decimal" id="otTonnes"></div>
+          <div><label class="f">Est. m³ (optional)</label><input type="number" inputmode="decimal" id="otM3"></div>
+        </div>
+      </div>
+      <h2>Material</h2>
+      <div id="matGrid" class="grid"></div>
+      <button id="recordBtn" class="big" disabled>+ RECORD LOAD</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent loads (this phone)</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Truck</th><th>Material</th><th>t</th><th></th><th></th></tr></thead>
+        <tbody id="loadRows"></tbody>
+      </table>
+      <div id="noLoads" class="note">No loads recorded today.</div>
+    </div>
+
+    <div class="card" id="settings">
+      <details id="settingsBox">
+        <summary>Settings: operator and excavator</summary>
+        <h2>Operator</h2>
+        <div id="opGrid" class="grid"></div>
+        <div id="opOther" class="hidden">
+          <label class="f">Operator name</label>
+          <input type="text" id="opOtherName" autocomplete="off">
+        </div>
+        <h2>Excavator</h2>
+        <div id="exGrid" class="grid"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= DISPATCH ================= -->
+  <section id="tab-disp" class="hidden">
+    <div class="card">
+      <h2>Client</h2>
+      <div id="clientGrid" class="grid"></div>
+      <div id="clientOther" class="hidden">
+        <label class="f">Client name</label>
+        <input type="text" id="clientOtherName" autocomplete="off">
+      </div>
+
+      <h2>Transporter</h2>
+      <div id="transGrid" class="grid"></div>
+      <div id="transOther" class="hidden">
+        <label class="f">Transporter name</label>
+        <input type="text" id="transOtherName" autocomplete="off">
+      </div>
+
+      <h2>Material</h2>
+      <div id="dMatGrid" class="grid"></div>
+
+      <label class="f">Vehicle registration</label>
+      <input type="text" id="dReg" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. VPM395GP">
+
+      <div class="row2">
+        <div>
+          <label class="f">PO number</label>
+          <input type="text" id="dPO" autocomplete="off">
+        </div>
+        <div>
+          <label class="f">Delivery note no. <span id="dBook"></span></label>
+          <input type="tel" id="dDN" autocomplete="off">
+        </div>
+      </div>
+      <div id="dnHint" class="note"></div>
+
+      <button id="saveDisp" class="big" disabled>SAVE DISPATCH</button>
+      <div class="note">The weighbridge weight is added later on the Google Sheet.</div>
+    </div>
+
+    <div class="card">
+      <h2>Recent dispatches (this phone)</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Client</th><th>Reg</th><th>DN</th><th></th></tr></thead>
+        <tbody id="dispRows"></tbody>
+      </table>
+      <div id="noDisp" class="note">No dispatches recorded today.</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div id="footInfo"></div>
+    <button id="refreshBtn">Refresh lists and send now</button>
+  </div>
+</div>
+
+<div id="undo" class="undo"><span id="undoText">Saved</span><button id="undoBtn">CANCEL (10)</button></div>
+
+<div id="voidModal" class="modal">
+  <div class="box">
+    <h3>Void this load?</h3>
+    <div id="voidDesc" class="note"></div>
+    <label class="f">Reason (optional)</label>
+    <input type="text" id="voidReason" autocomplete="off">
+    <div class="btnrow">
+      <button class="btn2" id="voidNo">Keep it</button>
+      <button class="btn2 danger" id="voidYes">VOID</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  const URL_ = (window.QUARRY_CONFIG || {}).SCRIPT_URL || '';
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Lists used until the first download from the sheet
+  const DEFAULT_CFG = {
+    production: {
+      trucks: [
+        { name: 'L2 - FAW T#1', tonnes: 15, m3: 10 }, { name: 'L3 - FAW T#2', tonnes: 15, m3: 10 },
+        { name: 'VRX - Actros', tonnes: 20, m3: 15 }, { name: 'MG - FAW H&T', tonnes: 28, m3: 22.5 },
+        { name: 'FAW 10m - Rayal', tonnes: 15, m3: 10 }, { name: 'Sinotruk - Rayal', tonnes: 20, m3: 18 }
+      ],
+      excavators: ['L1 - RB Excavator', 'L4 - RB Excavator', 'NM05 - PC200'],
+      operators: ['Bheki', 'Hendrick', 'Jack'],
+      materials: ['NP Raw', 'Semi Flint', 'NP Black', 'River Sand', 'Waste']
+    },
+    dispatch: {
+      clients: [{ name: 'Rayal Industrial', book: 'Leeuwfontein Transport' }, { name: 'PPC Cement', book: '' }],
+      transporters: ['Munyaji', 'Gopolang', 'Rayal', 'Leeuwfontein'],
+      materials: [
+        { name: 'Run of Mine', book: 'Ndebele clay' }, { name: 'NP-Clay 4', book: 'Ndebele clay' },
+        { name: 'Semi Flint-Clay 5', book: 'Ndebele clay' }, { name: 'River Sand', book: 'Ndebele sand' },
+        { name: 'Filling', book: 'Ndebele clay' }, { name: 'Builders Mix', book: 'Ndebele sand' }
+      ],
+      books: []
+    },
+    nextDN: {}, today: null
+  };
+
+  let cfg = LS.get('qa_cfg', DEFAULT_CFG);
+  let settings = LS.get('qa_settings', {});
+  let queue = LS.get('qa_queue', []);
+  let hist = LS.get('qa_hist', []);
+  let dnLast = LS.get('qa_dn', {});
+  let lastOk = LS.get('qa_lastok', 0);
+  if (!settings.device) { settings.device = 'P-' + Math.random().toString(36).slice(2, 7).toUpperCase(); LS.set('qa_settings', settings); }
+
+  const sel = { truck: null, material: null, client: null, trans: null, dMat: null };
+  let locked = false;
+  let undoTimer = null, undoCount = 0, undoId = null;
+  let syncing = false;
+
+  const save = () => { LS.set('qa_settings', settings); LS.set('qa_queue', queue); LS.set('qa_hist', hist); LS.set('qa_dn', dnLast); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const todayKey = (d) => { const x = d ? new Date(d) : new Date(); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+  const hhmm = (ts) => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+
+  /* ---------- Tabs ---------- */
+  function showTab(t) {
+    settings.tab = t; save();
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    $('tab-prod').classList.toggle('hidden', t !== 'prod');
+    $('tab-disp').classList.toggle('hidden', t !== 'disp');
+  }
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  /* ---------- Option grids ---------- */
+  function grid(el, items, current, onPick, opts) {
+    opts = opts || {};
+    el.innerHTML = '';
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (opts.small ? ' small' : '') + (it.value === current ? ' sel' : '');
+      b.innerHTML = esc(it.label) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '');
+      b.addEventListener('click', () => onPick(it.value));
+      el.appendChild(b);
+    });
+  }
+
+  /* ---------- Production ---------- */
+  function renderProd() {
+    const P = cfg.production;
+    const opName = settings.operator === '__other' ? (settings.operatorOther || '') : (settings.operator || '');
+    $('pOperator').textContent = opName || '-';
+    $('pExcavator').textContent = settings.excavator || '-';
+    $('needSetup').classList.toggle('hidden', !!(opName && settings.excavator));
+
+    const trucks = P.trucks.map(t => ({ value: t.name, label: t.name, sub: fmt(t.tonnes) + ' t' + (t.m3 ? ' · ' + fmt(t.m3) + ' m³' : '') }));
+    trucks.push({ value: '__other', label: 'Other', sub: 'type details' });
+    grid($('truckGrid'), trucks, sel.truck, v => { sel.truck = v; renderProd(); });
+    $('otherTruck').classList.toggle('hidden', sel.truck !== '__other');
+
+    grid($('matGrid'), P.materials.map(m => ({ value: m, label: m })), sel.material, v => { sel.material = v; renderProd(); });
+
+    const ops = P.operators.map(o => ({ value: o, label: o }));
+    ops.push({ value: '__other', label: 'Other' });
+    grid($('opGrid'), ops, settings.operator, v => { settings.operator = v; save(); renderProd(); }, { small: true });
+    $('opOther').classList.toggle('hidden', settings.operator !== '__other');
+    if (settings.operator === '__other' && document.activeElement !== $('opOtherName')) $('opOtherName').value = settings.operatorOther || '';
+
+    grid($('exGrid'), P.excavators.map(x => ({ value: x, label: x })), settings.excavator, v => { settings.excavator = v; save(); renderProd(); }, { small: true });
+
+    updateRecordBtn();
+    renderLoads();
+  }
+
+  function currentTruck() {
+    if (sel.truck === '__other') {
+      const name = $('otName').value.trim();
+      const t = parseFloat(String($('otTonnes').value).replace(',', '.'));
+      const m = parseFloat(String($('otM3').value).replace(',', '.'));
+      if (!name || !(t > 0)) return null;
+      return { name: 'Other: ' + name, tonnes: t, m3: m > 0 ? m : '' };
+    }
+    return cfg.production.trucks.find(t => t.name === sel.truck) || null;
+  }
+
+  function updateRecordBtn() {
+    const opName = settings.operator === '__other' ? (settings.operatorOther || '').trim() : settings.operator;
+    const ready = !locked && opName && settings.excavator && sel.material && currentTruck();
+    $('recordBtn').disabled = !ready;
+  }
+  ['otName', 'otTonnes', 'otM3'].forEach(id => $(id).addEventListener('input', updateRecordBtn));
+  $('opOtherName').addEventListener('input', () => { settings.operatorOther = $('opOtherName').value; save(); $('pOperator').textContent = settings.operatorOther || '-'; updateRecordBtn(); $('needSetup').classList.toggle('hidden', !!(settings.operatorOther && settings.excavator)); });
+  $('goSettings').addEventListener('click', () => { $('settingsBox').open = true; $('settings').scrollIntoView({ behavior: 'smooth' }); });
+
+  $('recordBtn').addEventListener('click', () => {
+    if (locked) return;
+    const t = currentTruck();
+    if (!t || !sel.material) return;
+    const opName = settings.operator === '__other' ? settings.operatorOther.trim() : settings.operator;
+    const now = new Date();
+    const item = {
+      type: 'load', id: uid(), ts: now.toISOString(), operator: opName, excavator: settings.excavator,
+      truck: t.name, material: sel.material, tonnes: t.tonnes, m3: t.m3 === undefined ? '' : t.m3,
+      status: 'OK', voidReason: '', device: settings.device, sendAfter: now.getTime() + 10000
+    };
+    queue.push(item);
+    hist.unshift(Object.assign({ sent: false }, item));
+    save();
+    // 1 second lock against double taps
+    locked = true;
+    $('recordBtn').textContent = 'RECORDED ✓';
+    updateRecordBtn();
+    setTimeout(() => { locked = false; $('recordBtn').textContent = '+ RECORD LOAD'; updateRecordBtn(); }, 1000);
+    sel.truck = null;
+    if (t.name.indexOf('Other: ') === 0) { $('otName').value = ''; $('otTonnes').value = ''; $('otM3').value = ''; }
+    renderProd();
+    startUndo(item.id, 'Load recorded: ' + t.name);
+  });
+
+  function renderLoads() {
+    const tk = todayKey();
+    const rows = hist.filter(h => h.type === 'load' && todayKey(h.ts) === tk);
+    const live = rows.filter(r => r.status !== 'VOID');
+    $('sPhone').textContent = live.length + (live.length === 1 ? ' load · ' : ' loads · ') + fmt(live.reduce((a, r) => a + (+r.tonnes || 0), 0)) + ' t';
+    const T = cfg.today;
+    $('sAll').textContent = T && T.date === isoToday() ? (T.loads + ' loads · ' + fmt(T.tonnes) + ' t') : '-';
+    $('noLoads').classList.toggle('hidden', rows.length > 0);
+    $('loadRows').innerHTML = rows.slice(0, 40).map(r =>
+      '<tr class="' + (r.status === 'VOID' ? 'void' : '') + '"><td>' + hhmm(r.ts) + '</td><td>' + esc(r.truck) + '</td><td>' + esc(r.material) +
+      '</td><td>' + fmt(r.tonnes) + '</td><td class="st ' + (r.sent ? 's">sent' : 'p">waiting') + '</td><td>' +
+      (r.status === 'VOID' ? 'VOID' : '<button class="vbtn" data-void="' + esc(r.id) + '">VOID</button>') + '</td></tr>'
+    ).join('');
+    $('loadRows').querySelectorAll('[data-void]').forEach(b => b.addEventListener('click', () => askVoid(b.dataset.void)));
+  }
+  function isoToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  /* ---------- Void ---------- */
+  let voidTarget = null;
+  function askVoid(id) {
+    const h = hist.find(x => x.id === id);
+    if (!h || todayKey(h.ts) !== todayKey()) return;
+    voidTarget = id;
+    $('voidDesc').textContent = hhmm(h.ts) + ' · ' + h.truck + ' · ' + h.material + ' · ' + fmt(h.tonnes) + ' t';
+    $('voidReason').value = '';
+    $('voidModal').classList.add('show');
+  }
+  $('voidNo').addEventListener('click', () => { $('voidModal').classList.remove('show'); voidTarget = null; });
+  $('voidYes').addEventListener('click', () => {
+    const id = voidTarget; const reason = $('voidReason').value.trim();
+    $('voidModal').classList.remove('show'); voidTarget = null;
+    const h = hist.find(x => x.id === id); if (!h) return;
+    h.status = 'VOID'; h.voidReason = reason;
+    const q = queue.find(x => x.id === id);
+    if (q) { q.status = 'VOID'; q.voidReason = reason; }  // not sent yet: send it already marked void
+    else queue.push({ type: 'void', id: uid(), target: id, reason: reason, sendAfter: 0 });
+    save(); renderLoads(); sync();
+  });
+
+  /* ---------- Dispatch ---------- */
+  function dispBook() {
+    const D = cfg.dispatch;
+    const c = sel.client && sel.client !== '__other' ? D.clients.find(x => x.name === sel.client) : null;
+    if (c && c.book) return c.book;
+    const m = D.materials.find(x => x.name === sel.dMat);
+    return m ? m.book : '';
+  }
+  function suggestDN(book) {
+    if (!book) return '';
+    const server = (cfg.nextDN || {})[book] || 0;
+    const local = dnLast[book] ? dnLast[book] + 1 : 0;
+    const n = Math.max(server, local);
+    return n ? String(n) : '';
+  }
+  let dnTouched = false;
+  function renderDisp() {
+    const D = cfg.dispatch;
+    const cl = D.clients.map(c => ({ value: c.name, label: c.name }));
+    cl.push({ value: '__other', label: 'Other' });
+    grid($('clientGrid'), cl, sel.client, v => { sel.client = v; renderDisp(); }, { small: true });
+    $('clientOther').classList.toggle('hidden', sel.client !== '__other');
+
+    const tr = D.transporters.map(t => ({ value: t, label: t }));
+    tr.push({ value: '__other', label: 'Other' });
+    grid($('transGrid'), tr, sel.trans, v => { sel.trans = v; renderDisp(); }, { small: true });
+    $('transOther').classList.toggle('hidden', sel.trans !== '__other');
+
+    grid($('dMatGrid'), D.materials.map(m => ({ value: m.name, label: m.name })), sel.dMat, v => { sel.dMat = v; renderDisp(); }, { small: true });
+
+    const book = dispBook();
+    $('dBook').textContent = book ? '(' + book + ')' : '';
+    if (!dnTouched) $('dDN').value = suggestDN(book);
+    $('dnHint').textContent = book ? (suggestDN(book) ? 'Suggested next number for the ' + book + ' book. Check it against the book.' : 'Type the number from the ' + book + ' book.') : 'Pick the client and material first.';
+    updateSaveBtn();
+    renderDispRows();
+  }
+  function dispValues() {
+    const client = sel.client === '__other' ? $('clientOtherName').value.trim() : sel.client;
+    const trans = sel.trans === '__other' ? $('transOtherName').value.trim() : sel.trans;
+    return { client, trans, mat: sel.dMat, reg: $('dReg').value.toUpperCase().replace(/\s+/g, ''), po: $('dPO').value.trim(), dn: $('dDN').value.trim(), book: dispBook() };
+  }
+  function updateSaveBtn() {
+    const v = dispValues();
+    $('saveDisp').disabled = locked || !(v.client && v.trans && v.mat && v.reg && v.dn);
+  }
+  $('dReg').addEventListener('input', () => {
+    const el = $('dReg'); const pos = el.selectionStart;
+    const before = el.value;
+    el.value = before.toUpperCase().replace(/\s+/g, '');
+    try { el.setSelectionRange(pos - (before.length - el.value.length), pos - (before.length - el.value.length)); } catch (e) {}
+    updateSaveBtn();
+  });
+  $('dDN').addEventListener('input', () => { dnTouched = true; updateSaveBtn(); });
+  ['dPO', 'clientOtherName', 'transOtherName'].forEach(id => $(id).addEventListener('input', updateSaveBtn));
+
+  $('saveDisp').addEventListener('click', () => {
+    if (locked) return;
+    const v = dispValues();
+    if (!(v.client && v.trans && v.mat && v.reg && v.dn)) return;
+    const dnNum = parseInt(v.dn.replace(/\D/g, ''), 10);
+    const dup = hist.find(h => h.type === 'dispatch' && h.book === v.book && String(h.dn).replace(/\D/g, '') === String(dnNum));
+    if (dup && !confirm('Delivery note ' + v.dn + ' was already used in the ' + v.book + ' book (' + dup.client + '). Save anyway?')) return;
+    const now = new Date();
+    const item = {
+      type: 'dispatch', id: uid(), ts: now.toISOString(), client: v.client, transporter: v.trans, po: v.po,
+      reg: v.reg, dn: v.dn, material: v.mat, book: v.book, device: settings.device, sendAfter: now.getTime() + 10000
+    };
+    queue.push(item);
+    hist.unshift(Object.assign({ sent: false }, item));
+    if (!isNaN(dnNum) && v.book) dnLast[v.book] = Math.max(dnLast[v.book] || 0, dnNum);
+    save();
+    locked = true; $('saveDisp').textContent = 'SAVED ✓'; updateSaveBtn();
+    setTimeout(() => { locked = false; $('saveDisp').textContent = 'SAVE DISPATCH'; updateSaveBtn(); }, 1000);
+    // clear the form for the next truck
+    sel.client = null; sel.trans = null; sel.dMat = null; dnTouched = false;
+    ['dReg', 'dPO', 'dDN', 'clientOtherName', 'transOtherName'].forEach(id => $(id).value = '');
+    renderDisp();
+    startUndo(item.id, 'Dispatch saved: DN ' + v.dn);
+  });
+
+  function renderDispRows() {
+    const tk = todayKey();
+    const rows = hist.filter(h => h.type === 'dispatch' && todayKey(h.ts) === tk);
+    $('noDisp').classList.toggle('hidden', rows.length > 0);
+    $('dispRows').innerHTML = rows.slice(0, 40).map(r =>
+      '<tr><td>' + hhmm(r.ts) + '</td><td>' + esc(r.client) + '<br><small>' + esc(r.material) + '</small></td><td>' + esc(r.reg) + '</td><td>' + esc(r.dn) +
+      '</td><td class="st ' + (r.sent ? 's">sent' : 'p">waiting') + '</td></tr>'
+    ).join('');
+  }
+
+  /* ---------- 10-second cancel ---------- */
+  function startUndo(id, text) {
+    clearInterval(undoTimer);
+    undoId = id; undoCount = 10;
+    $('undoText').textContent = text;
+    $('undoBtn').textContent = 'CANCEL (' + undoCount + ')';
+    $('undo').classList.add('show');
+    undoTimer = setInterval(() => {
+      undoCount--;
+      if (undoCount <= 0) { clearInterval(undoTimer); $('undo').classList.remove('show'); undoId = null; sync(); return; }
+      $('undoBtn').textContent = 'CANCEL (' + undoCount + ')';
+    }, 1000);
+  }
+  $('undoBtn').addEventListener('click', () => {
+    if (!undoId) return;
+    const q = queue.find(x => x.id === undoId);
+    if (q) { // still on the phone, so it never reaches the sheet
+      queue = queue.filter(x => x.id !== undoId);
+      const h = hist.find(x => x.id === undoId);
+      if (h && h.type === 'dispatch' && h.book) {
+        const n = parseInt(String(h.dn).replace(/\D/g, ''), 10);
+        if (dnLast[h.book] === n) dnLast[h.book] = n - 1;
+      }
+      hist = hist.filter(x => x.id !== undoId);
+      save();
+    }
+    clearInterval(undoTimer); $('undo').classList.remove('show'); undoId = null;
+    renderProd(); renderDisp();
+  });
+
+  /* ---------- Sync with Google Sheets ---------- */
+  function setNet() {
+    const pending = queue.length;
+    const online = Date.now() - lastOk < 90000;
+    const el = $('net');
+    el.className = 'pill ' + (online ? 'on' : 'off');
+    el.textContent = (online ? 'Online' : 'Offline') + (pending ? ' · ' + pending + ' waiting' : ' · all sent');
+    $('footInfo').textContent = 'Phone ' + settings.device + (lastOk ? ' · last contact ' + new Date(lastOk).toLocaleString('en-GB') : ' · not yet connected');
+  }
+
+  async function loadConfig() {
+    if (!URL_ || URL_.indexOf('http') !== 0) return;
+    try {
+      const r = await fetch(URL_ + '?action=config', { cache: 'no-store' });
+      const j = await r.json();
+      if (j && j.ok) {
+        cfg = { production: j.production, dispatch: j.dispatch, nextDN: j.nextDN || {}, today: j.today || null };
+        LS.set('qa_cfg', cfg);
+        lastOk = Date.now(); LS.set('qa_lastok', lastOk);
+        renderProd(); renderDisp();
+      }
+    } catch (e) { /* offline: keep the saved lists */ }
+    setNet();
+  }
+
+  async function sync() {
+    if (syncing || !URL_ || URL_.indexOf('http') !== 0) { setNet(); return; }
+    const now = Date.now();
+    const ready = queue.filter(q => !q.sendAfter || q.sendAfter <= now);
+    if (!ready.length) { setNet(); return; }
+    syncing = true;
+    try {
+      const r = await fetch(URL_, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'submit', device: settings.device, items: ready.slice(0, 50) })
+      });
+      const j = await r.json();
+      if (j && j.ok) {
+        const acc = {}; (j.accepted || []).forEach(id => acc[id] = true);
+        queue = queue.filter(q => !acc[q.id]);
+        hist.forEach(h => { if (acc[h.id]) h.sent = true; });
+        if (j.nextDN) cfg.nextDN = j.nextDN;
+        if (j.today) cfg.today = j.today;
+        LS.set('qa_cfg', cfg);
+        lastOk = Date.now(); LS.set('qa_lastok', lastOk);
+        save();
+      }
+    } catch (e) { /* no signal: try again later */ }
+    syncing = false;
+    // keep 3 days of history on the phone
+    const cutoff = Date.now() - 3 * 86400000;
+    hist = hist.filter(h => !h.sent || new Date(h.ts).getTime() > cutoff);
+    save();
+    renderLoads(); renderDispRows(); setNet();
+    if (queue.some(q => !q.sendAfter || q.sendAfter <= Date.now()) && Date.now() - lastOk < 5000) setTimeout(sync, 500);
+  }
+
+  $('refreshBtn').addEventListener('click', () => { loadConfig().then(sync); });
+  window.addEventListener('online', () => { loadConfig().then(sync); });
+  setInterval(sync, 15000);
+  setInterval(loadConfig, 5 * 60000);
+  setInterval(() => { renderLoads(); setNet(); }, 60000);
+
+  /* ---------- Start ---------- */
+  if (!URL_ || URL_.indexOf('http') !== 0) {
+    $('footInfo').textContent = 'Setup needed: the Apps Script link is missing in config.js';
+  }
+  showTab(settings.tab || 'prod');
+  renderProd(); renderDisp(); setNet();
+  loadConfig().then(sync);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
