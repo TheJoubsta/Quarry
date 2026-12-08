@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on the phone so it opens with no signal.
 // Change VERSION whenever any app file changes, so phones pick up the new copy.
-const VERSION = 'quarry-v1';
+const VERSION = 'quarry-v2';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

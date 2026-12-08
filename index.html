@@ -164,6 +164,18 @@
       <h2>Material</h2>
       <div id="dMatGrid" class="grid"></div>
 
+      <div id="cubesBox" class="hidden">
+        <h2>Cubic metres on the truck</h2>
+        <div id="cubeGrid" class="grid three"></div>
+        <label class="f">Or type the m³</label>
+        <input type="number" inputmode="decimal" id="dCubes">
+      </div>
+
+      <div id="paidBox" class="hidden">
+        <h2>Paid upfront?</h2>
+        <div id="paidGrid" class="grid"></div>
+      </div>
+
       <label class="f">Vehicle registration</label>
       <input type="text" id="dReg" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. VPM395GP">
 
@@ -239,12 +251,12 @@
       materials: ['NP Raw', 'Semi Flint', 'NP Black', 'River Sand', 'Waste']
     },
     dispatch: {
-      clients: [{ name: 'Rayal Industrial', book: 'Leeuwfontein Transport' }, { name: 'PPC Cement', book: '' }],
+      clients: [{ name: 'Rayal Industrial', book: 'Leeuwfontein Transport', account: true }, { name: 'PPC Cement', book: '', account: true }],
       transporters: ['Munyaji', 'Gopolang', 'Rayal', 'Leeuwfontein'],
       materials: [
         { name: 'Run of Mine', book: 'Ndebele clay' }, { name: 'NP-Clay 4', book: 'Ndebele clay' },
-        { name: 'Semi Flint-Clay 5', book: 'Ndebele clay' }, { name: 'River Sand', book: 'Ndebele sand' },
-        { name: 'Filling', book: 'Ndebele clay' }, { name: 'Builders Mix', book: 'Ndebele sand' }
+        { name: 'Semi Flint-Clay 5', book: 'Ndebele clay' }, { name: 'River Sand', book: 'Ndebele sand', m3: true },
+        { name: 'Filling', book: 'Ndebele clay', m3: true }, { name: 'Builders Mix', book: 'Ndebele sand', m3: true }
       ],
       books: []
     },
@@ -259,7 +271,7 @@
   let lastOk = LS.get('qa_lastok', 0);
   if (!settings.device) { settings.device = 'P-' + Math.random().toString(36).slice(2, 7).toUpperCase(); LS.set('qa_settings', settings); }
 
-  const sel = { truck: null, material: null, client: null, trans: null, dMat: null };
+  const sel = { truck: null, material: null, client: null, trans: null, dMat: null, paid: null };
   let locked = false;
   let undoTimer = null, undoCount = 0, undoId = null;
   let syncing = false;
@@ -411,6 +423,10 @@
     const m = D.materials.find(x => x.name === sel.dMat);
     return m ? m.book : '';
   }
+  function dispClient() { return sel.client && sel.client !== '__other' ? cfg.dispatch.clients.find(x => x.name === sel.client) : null; }
+  function isCash() { if (!sel.client) return false; const c = dispClient(); return !(c && c.account); }
+  function needCubes() { const m = cfg.dispatch.materials.find(x => x.name === sel.dMat); return !!(m && m.m3 && isCash()); }
+  const CUBE_SIZES = [6, 10, 18];
   function suggestDN(book) {
     if (!book) return '';
     const server = (cfg.nextDN || {})[book] || 0;
@@ -433,6 +449,12 @@
 
     grid($('dMatGrid'), D.materials.map(m => ({ value: m.name, label: m.name })), sel.dMat, v => { sel.dMat = v; renderDisp(); }, { small: true });
 
+    $('cubesBox').classList.toggle('hidden', !needCubes());
+    const cv = parseFloat($('dCubes').value);
+    grid($('cubeGrid'), CUBE_SIZES.map(n => ({ value: n, label: n + ' m³' })), cv, v => { $('dCubes').value = v; renderDisp(); }, { small: true });
+    $('paidBox').classList.toggle('hidden', !isCash());
+    grid($('paidGrid'), [{ value: 'Paid', label: 'PAID' }, { value: 'Not paid', label: 'NOT PAID' }], sel.paid, v => { sel.paid = v; renderDisp(); }, { small: true });
+
     const book = dispBook();
     $('dBook').textContent = book ? '(' + book + ')' : '';
     if (!dnTouched) $('dDN').value = suggestDN(book);
@@ -443,11 +465,15 @@
   function dispValues() {
     const client = sel.client === '__other' ? $('clientOtherName').value.trim() : sel.client;
     const trans = sel.trans === '__other' ? $('transOtherName').value.trim() : sel.trans;
-    return { client, trans, mat: sel.dMat, reg: $('dReg').value.toUpperCase().replace(/\s+/g, ''), po: $('dPO').value.trim(), dn: $('dDN').value.trim(), book: dispBook() };
+    const cubes = needCubes() ? parseFloat(String($('dCubes').value).replace(',', '.')) : '';
+    const paid = isCash() ? sel.paid : '';
+    return { client, trans, cubes, paid, mat: sel.dMat, reg: $('dReg').value.toUpperCase().replace(/\s+/g, ''), po: $('dPO').value.trim(), dn: $('dDN').value.trim(), book: dispBook() };
   }
   function updateSaveBtn() {
     const v = dispValues();
-    $('saveDisp').disabled = locked || !(v.client && v.trans && v.mat && v.reg && v.dn);
+    const okCubes = !needCubes() || v.cubes > 0;
+    const okPaid = !isCash() || !!v.paid;
+    $('saveDisp').disabled = locked || !(v.client && v.trans && v.mat && v.reg && v.dn && okCubes && okPaid);
   }
   $('dReg').addEventListener('input', () => {
     const el = $('dReg'); const pos = el.selectionStart;
@@ -458,18 +484,21 @@
   });
   $('dDN').addEventListener('input', () => { dnTouched = true; updateSaveBtn(); });
   ['dPO', 'clientOtherName', 'transOtherName'].forEach(id => $(id).addEventListener('input', updateSaveBtn));
+  $('dCubes').addEventListener('input', () => { grid($('cubeGrid'), CUBE_SIZES.map(n => ({ value: n, label: n + ' m³' })), parseFloat($('dCubes').value), v => { $('dCubes').value = v; renderDisp(); }, { small: true }); updateSaveBtn(); });
 
   $('saveDisp').addEventListener('click', () => {
     if (locked) return;
     const v = dispValues();
     if (!(v.client && v.trans && v.mat && v.reg && v.dn)) return;
+    if (needCubes() && !(v.cubes > 0)) return;
+    if (isCash() && !v.paid) return;
     const dnNum = parseInt(v.dn.replace(/\D/g, ''), 10);
     const dup = hist.find(h => h.type === 'dispatch' && h.book === v.book && String(h.dn).replace(/\D/g, '') === String(dnNum));
     if (dup && !confirm('Delivery note ' + v.dn + ' was already used in the ' + v.book + ' book (' + dup.client + '). Save anyway?')) return;
     const now = new Date();
     const item = {
       type: 'dispatch', id: uid(), ts: now.toISOString(), client: v.client, transporter: v.trans, po: v.po,
-      reg: v.reg, dn: v.dn, material: v.mat, book: v.book, device: settings.device, sendAfter: now.getTime() + 10000
+      reg: v.reg, dn: v.dn, material: v.mat, book: v.book, cubes: v.cubes, paid: v.paid, device: settings.device, sendAfter: now.getTime() + 10000
     };
     queue.push(item);
     hist.unshift(Object.assign({ sent: false }, item));
@@ -478,8 +507,8 @@
     locked = true; $('saveDisp').textContent = 'SAVED ✓'; updateSaveBtn();
     setTimeout(() => { locked = false; $('saveDisp').textContent = 'SAVE DISPATCH'; updateSaveBtn(); }, 1000);
     // clear the form for the next truck
-    sel.client = null; sel.trans = null; sel.dMat = null; dnTouched = false;
-    ['dReg', 'dPO', 'dDN', 'clientOtherName', 'transOtherName'].forEach(id => $(id).value = '');
+    sel.client = null; sel.trans = null; sel.dMat = null; sel.paid = null; dnTouched = false;
+    ['dReg', 'dPO', 'dDN', 'dCubes', 'clientOtherName', 'transOtherName'].forEach(id => $(id).value = '');
     renderDisp();
     startUndo(item.id, 'Dispatch saved: DN ' + v.dn);
   });
@@ -489,7 +518,7 @@
     const rows = hist.filter(h => h.type === 'dispatch' && todayKey(h.ts) === tk);
     $('noDisp').classList.toggle('hidden', rows.length > 0);
     $('dispRows').innerHTML = rows.slice(0, 40).map(r =>
-      '<tr><td>' + hhmm(r.ts) + '</td><td>' + esc(r.client) + '<br><small>' + esc(r.material) + '</small></td><td>' + esc(r.reg) + '</td><td>' + esc(r.dn) +
+      '<tr><td>' + hhmm(r.ts) + '</td><td>' + esc(r.client) + '<br><small>' + esc(r.material) + (r.cubes ? ' · ' + fmt(r.cubes) + ' m³' : '') + (r.paid ? ' · ' + (r.paid === 'Paid' ? 'paid' : '<b style="color:var(--bad)">NOT PAID</b>') : '') + '</small></td><td>' + esc(r.reg) + '</td><td>' + esc(r.dn) +
       '</td><td class="st ' + (r.sent ? 's">sent' : 'p">waiting') + '</td></tr>'
     ).join('');
   }
