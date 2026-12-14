@@ -177,6 +177,7 @@
       </div>
 
       <label class="f">Vehicle registration</label>
+      <div id="regChips" class="grid three" style="margin-bottom:8px"></div>
       <input type="text" id="dReg" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. VPM395GP">
 
       <div class="row2">
@@ -268,6 +269,7 @@
   let queue = LS.get('qa_queue', []);
   let hist = LS.get('qa_hist', []);
   let dnLast = LS.get('qa_dn', {});
+  let cmem = LS.get('qa_cmem', {});
   let lastOk = LS.get('qa_lastok', 0);
   if (!settings.device) { settings.device = 'P-' + Math.random().toString(36).slice(2, 7).toUpperCase(); LS.set('qa_settings', settings); }
 
@@ -276,7 +278,7 @@
   let undoTimer = null, undoCount = 0, undoId = null;
   let syncing = false;
 
-  const save = () => { LS.set('qa_settings', settings); LS.set('qa_queue', queue); LS.set('qa_hist', hist); LS.set('qa_dn', dnLast); };
+  const save = () => { LS.set('qa_cmem', cmem); LS.set('qa_settings', settings); LS.set('qa_queue', queue); LS.set('qa_hist', hist); LS.set('qa_dn', dnLast); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const todayKey = (d) => { const x = d ? new Date(d) : new Date(); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
   const hhmm = (ts) => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -423,6 +425,26 @@
     const m = D.materials.find(x => x.name === sel.dMat);
     return m ? m.book : '';
   }
+  // What this phone (or the sheet) remembers about a client: last PO, transporter, registrations
+  function memFor(name) {
+    const local = cmem[name] || {}, server = (cfg.memory || {})[name] || {};
+    const regs = (local.regs || []).concat(server.regs || []).filter((r, i, a) => r && a.indexOf(r) === i).slice(0, 6);
+    return { po: local.po || server.po || '', transporter: local.transporter || server.transporter || '', regs };
+  }
+  function knownTransporter(t) { return cfg.dispatch.transporters.indexOf(t) >= 0; }
+  function pickClient(v) {
+    sel.client = v;
+    if (v && v !== '__other') {
+      const m = memFor(v);
+      $('dPO').value = m.po;
+      $('dReg').value = m.regs[0] || '';
+      if (m.transporter) {
+        if (knownTransporter(m.transporter)) { sel.trans = m.transporter; }
+        else { sel.trans = '__other'; $('transOtherName').value = m.transporter; }
+      }
+    }
+    renderDisp();
+  }
   function dispClient() { return sel.client && sel.client !== '__other' ? cfg.dispatch.clients.find(x => x.name === sel.client) : null; }
   function isCash() { if (!sel.client) return false; const c = dispClient(); return !(c && c.account); }
   function needCubes() { const m = cfg.dispatch.materials.find(x => x.name === sel.dMat); return !!(m && m.m3 && isCash()); }
@@ -439,7 +461,7 @@
     const D = cfg.dispatch;
     const cl = D.clients.map(c => ({ value: c.name, label: c.name }));
     cl.push({ value: '__other', label: 'Other' });
-    grid($('clientGrid'), cl, sel.client, v => { sel.client = v; renderDisp(); }, { small: true });
+    grid($('clientGrid'), cl, sel.client, pickClient, { small: true });
     $('clientOther').classList.toggle('hidden', sel.client !== '__other');
 
     const tr = D.transporters.map(t => ({ value: t, label: t }));
@@ -449,6 +471,9 @@
 
     grid($('dMatGrid'), D.materials.map(m => ({ value: m.name, label: m.name })), sel.dMat, v => { sel.dMat = v; renderDisp(); }, { small: true });
 
+    const regs = sel.client && sel.client !== '__other' ? memFor(sel.client).regs : [];
+    grid($('regChips'), regs.map(r => ({ value: r, label: r })), $('dReg').value, v => { $('dReg').value = v; renderDisp(); }, { small: true });
+    $('regChips').classList.toggle('hidden', !regs.length);
     $('cubesBox').classList.toggle('hidden', !needCubes());
     const cv = parseFloat($('dCubes').value);
     grid($('cubeGrid'), CUBE_SIZES.map(n => ({ value: n, label: n + ' m³' })), cv, v => { $('dCubes').value = v; renderDisp(); }, { small: true });
@@ -503,6 +528,10 @@
     queue.push(item);
     hist.unshift(Object.assign({ sent: false }, item));
     if (!isNaN(dnNum) && v.book) dnLast[v.book] = Math.max(dnLast[v.book] || 0, dnNum);
+    const cm = cmem[v.client] || { regs: [] };
+    cm.po = v.po; cm.transporter = v.trans;
+    cm.regs = [v.reg].concat((cm.regs || []).filter(r => r !== v.reg)).slice(0, 6);
+    cmem[v.client] = cm;
     save();
     locked = true; $('saveDisp').textContent = 'SAVED ✓'; updateSaveBtn();
     setTimeout(() => { locked = false; $('saveDisp').textContent = 'SAVE DISPATCH'; updateSaveBtn(); }, 1000);
@@ -569,7 +598,7 @@
       const r = await fetch(URL_ + '?action=config', { cache: 'no-store' });
       const j = await r.json();
       if (j && j.ok) {
-        cfg = { production: j.production, dispatch: j.dispatch, nextDN: j.nextDN || {}, today: j.today || null };
+        cfg = { production: j.production, dispatch: j.dispatch, nextDN: j.nextDN || {}, memory: j.memory || {}, today: j.today || null };
         LS.set('qa_cfg', cfg);
         lastOk = Date.now(); LS.set('qa_lastok', lastOk);
         renderProd(); renderDisp();
