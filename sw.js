@@ -1,7 +1,7 @@
 // Offline support: keeps a copy of the app on the phone so it opens with no signal.
 // Change VERSION whenever any app file changes, so phones pick up the new copy.
-const VERSION = 'quarry-v3';
-const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const VERSION = 'quarry-v5';
+const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

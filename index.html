@@ -22,6 +22,9 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 6px; }
   .titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  h1.brand { display: flex; align-items: center; gap: 8px; }
+  h1.brand img { height: 40px; background: #fff; border-radius: 6px; padding: 3px 5px; }
+  h1.brand span { font-size: 16px; }
   .pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
   .pill.on { color: var(--ok); border-color: var(--ok); }
   .pill.off { color: var(--bad); border-color: var(--bad); }
@@ -80,7 +83,7 @@
 <div class="wrap">
   <header>
     <div class="titlebar">
-      <h1>NDEBELE MINING · QUARRY</h1>
+      <h1 class="brand"><img src="logo.png" alt="Ndebele Mining"><span>QUARRY</span></h1>
       <span id="net" class="pill">…</span>
     </div>
     <div class="tabs">
@@ -429,19 +432,35 @@
   function memFor(name) {
     const local = cmem[name] || {}, server = (cfg.memory || {})[name] || {};
     const regs = (local.regs || []).concat(server.regs || []).filter((r, i, a) => r && a.indexOf(r) === i).slice(0, 6);
-    return { po: local.po || server.po || '', transporter: local.transporter || server.transporter || '', regs };
+    const pos = Object.assign({}, server.pos || {}, local.pos || {});
+    return { po: local.po || server.po || '', transporter: local.transporter || server.transporter || '', regs, pos };
   }
+  // Best PO guess: same transporter + material, then same transporter, then same material, then last used
+  function guessPO() {
+    if (!sel.client || sel.client === '__other') return '';
+    const m = memFor(sel.client);
+    const t = sel.trans === '__other' ? $('transOtherName').value.trim() : (sel.trans || '');
+    const mat = sel.dMat || '';
+    const keys = Object.keys(m.pos);
+    if (t && mat && m.pos[t + '|' + mat]) return m.pos[t + '|' + mat];
+    if (t) { const k = keys.find(k => k.split('|')[0] === t); if (k) return m.pos[k]; }
+    if (mat) { const k = keys.find(k => k.split('|')[1] === mat); if (k) return m.pos[k]; }
+    return m.po;
+  }
+  let poTouched = false;
+  function autoPO() { if (!poTouched) $('dPO').value = guessPO(); }
   function knownTransporter(t) { return cfg.dispatch.transporters.indexOf(t) >= 0; }
   function pickClient(v) {
     sel.client = v;
     if (v && v !== '__other') {
       const m = memFor(v);
-      $('dPO').value = m.po;
+      poTouched = false;
       $('dReg').value = m.regs[0] || '';
       if (m.transporter) {
         if (knownTransporter(m.transporter)) { sel.trans = m.transporter; }
         else { sel.trans = '__other'; $('transOtherName').value = m.transporter; }
       }
+      autoPO();
     }
     renderDisp();
   }
@@ -466,10 +485,10 @@
 
     const tr = D.transporters.map(t => ({ value: t, label: t }));
     tr.push({ value: '__other', label: 'Other' });
-    grid($('transGrid'), tr, sel.trans, v => { sel.trans = v; renderDisp(); }, { small: true });
+    grid($('transGrid'), tr, sel.trans, v => { sel.trans = v; autoPO(); renderDisp(); }, { small: true });
     $('transOther').classList.toggle('hidden', sel.trans !== '__other');
 
-    grid($('dMatGrid'), D.materials.map(m => ({ value: m.name, label: m.name })), sel.dMat, v => { sel.dMat = v; renderDisp(); }, { small: true });
+    grid($('dMatGrid'), D.materials.map(m => ({ value: m.name, label: m.name })), sel.dMat, v => { sel.dMat = v; autoPO(); renderDisp(); }, { small: true });
 
     const regs = sel.client && sel.client !== '__other' ? memFor(sel.client).regs : [];
     grid($('regChips'), regs.map(r => ({ value: r, label: r })), $('dReg').value, v => { $('dReg').value = v; renderDisp(); }, { small: true });
@@ -508,6 +527,7 @@
     updateSaveBtn();
   });
   $('dDN').addEventListener('input', () => { dnTouched = true; updateSaveBtn(); });
+  $('dPO').addEventListener('input', () => { poTouched = true; });
   ['dPO', 'clientOtherName', 'transOtherName'].forEach(id => $(id).addEventListener('input', updateSaveBtn));
   $('dCubes').addEventListener('input', () => { grid($('cubeGrid'), CUBE_SIZES.map(n => ({ value: n, label: n + ' m³' })), parseFloat($('dCubes').value), v => { $('dCubes').value = v; renderDisp(); }, { small: true }); updateSaveBtn(); });
 
@@ -530,13 +550,14 @@
     if (!isNaN(dnNum) && v.book) dnLast[v.book] = Math.max(dnLast[v.book] || 0, dnNum);
     const cm = cmem[v.client] || { regs: [] };
     cm.po = v.po; cm.transporter = v.trans;
+    cm.pos = cm.pos || {}; if (v.po) cm.pos[v.trans + '|' + v.mat] = v.po;
     cm.regs = [v.reg].concat((cm.regs || []).filter(r => r !== v.reg)).slice(0, 6);
     cmem[v.client] = cm;
     save();
     locked = true; $('saveDisp').textContent = 'SAVED ✓'; updateSaveBtn();
     setTimeout(() => { locked = false; $('saveDisp').textContent = 'SAVE DISPATCH'; updateSaveBtn(); }, 1000);
     // clear the form for the next truck
-    sel.client = null; sel.trans = null; sel.dMat = null; sel.paid = null; dnTouched = false;
+    sel.client = null; sel.trans = null; sel.dMat = null; sel.paid = null; dnTouched = false; poTouched = false;
     ['dReg', 'dPO', 'dDN', 'dCubes', 'clientOtherName', 'transOtherName'].forEach(id => $(id).value = '');
     renderDisp();
     startUndo(item.id, 'Dispatch saved: DN ' + v.dn);
